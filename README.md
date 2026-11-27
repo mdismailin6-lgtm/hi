@@ -13,7 +13,7 @@ The application uses exactly these four top-level collections:
 
 ## Storefront categories
 
-The storefront exposes only `Live Stream` and `Application Sales`. Their existing internal category IDs are `country-flags-battle` and `country-flags-battle-v2`; active plans are shown only on the matching category page. Unassigned and legacy-category plans are not displayed, and no existing Firestore documents are migrated automatically. Support contact details remain unconfigured in the Support placeholder.
+The storefront exposes only `Live Stream` and `Application Sales`. Their existing internal category IDs are `country-flags-battle` and `country-flags-battle-v2`; active plans are shown only on the matching category page. Unassigned and legacy-category plans are not displayed, and no existing Firestore documents are migrated automatically. WhatsApp support is available at 01872974029.
 
 ## Local development
 
@@ -51,4 +51,8 @@ Purchases can be made from the user's balance when it covers the full plan price
 
 ## Storefront behavior
 
-Stream and Application Sales have independent plan listings, filtered by their existing category IDs. Orders open the account's payment history. Support and More are storefront pages; add real support contact details when they are available. No additional Firestore collections are used.
+Stream and Application Sales have independent plan listings, filtered by their existing category IDs. Orders open the account's payment history. Support and More are storefront pages; WhatsApp support is available at 01872974029. No additional Firestore collections are used.
+
+## Company and policy pages
+
+The site includes separate responsive pages for Privacy Policy, Terms & Conditions, About Us, Contact Us, and FAQ. These pages are included as Vite build entries and linked from the storefront footer. Contact support through WhatsApp at 01872974029.

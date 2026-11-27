@@ -458,7 +458,7 @@ function render() {
               : renderHome();
   app.innerHTML = `${renderHeader()}${state.message ? `<div class="toast toast-${state.messageType}" role="status">${escapeHtml(state.message)}</div>` : ""}${content}
     <nav class="mobile-nav">${navLink("home", "Home", "⌂")}${navLink("streams", "Stream", "📡")}${navLink("applications", "Apps", "▣")}${navLink("profile", "Orders", "♙")}${state.isAdmin ? navLink("admin", "Admin", "⚙") : ""}</nav>
-    <footer class="footer"><a class="brand" href="#" data-view="home"><img class="brand-logo" src="${brandLogo}" alt=""><span>allvs<span class="brand-dot">.</span></span></a><span>© ${new Date().getFullYear()} Allvs · Live Stream & Applications</span><span>আপনার অর্ডার ও প্যাকেজ অ্যাকাউন্ট থেকে পরিচালনা করুন।</span>${state.isAdmin ? `<button class="text-button" data-view="admin">Admin</button>` : ""}</footer>`;
+    <footer class="footer"><a class="brand" href="#" data-view="home"><img class="brand-logo" src="${brandLogo}" alt=""><span>allvs<span class="brand-dot">.</span></span></a><span>© ${new Date().getFullYear()} Allvs · Live Stream & Applications</span><span>আপনার অর্ডার ও প্যাকেজ অ্যাকাউন্ট থেকে পরিচালনা করুন।</span><nav class="footer-links" aria-label="Company information"><a href="./privacy-policy.html">Privacy Policy</a><a href="./terms-and-conditions.html">Terms &amp; Conditions</a><a href="./about-us.html">About Us</a><a href="./contact-us.html">Contact Us</a><a href="./faq.html">FAQ</a></nav>${state.isAdmin ? `<button class="text-button" data-view="admin">Admin</button>` : ""}</footer>`;
   bindDynamicContent();
 }
 

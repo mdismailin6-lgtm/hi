@@ -1,0 +1,34 @@
+.static-topbar { position:sticky; }
+.static-home-link { white-space:nowrap; }
+.legal-page { width:100%; }
+.legal-page .page-title { max-width:900px;margin:0 auto 28px; }
+.legal-document { max-width:900px;margin:0 auto;padding:clamp(20px,4vw,36px); }
+.legal-document h2 { margin:28px 0 9px;color:#202b3b;font:700 19px/1.35 Manrope,"Noto Sans Bengali",sans-serif; }
+.legal-document h2:first-child { margin-top:0; }
+.legal-document h3 { margin:18px 0 7px;color:#202b3b;font-size:15px; }
+.legal-document p,.legal-document li { color:#536174;font-size:14px;line-height:1.85; }
+.legal-document ul,.legal-document ol { padding-left:22px; }
+.legal-document li+li { margin-top:6px; }
+.legal-document a { color:var(--accent-dark);text-decoration:underline;text-underline-offset:3px; }
+.legal-updated { margin-top:18px!important;color:#536174!important;font-size:12px!important; }
+.legal-callout { margin:20px 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel-soft);color:#536174;font-size:13px;line-height:1.8; }
+.legal-cta { margin-top:24px; }
+.faq-list { display:grid;max-width:900px;width:100%;gap:12px;margin:0 auto; }
+.faq-list details { padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel-soft); }
+.faq-list summary { color:#202b3b;font-size:15px;font-weight:700;cursor:pointer; }
+.faq-list details p { margin:12px 0 0; }
+.legal-footer { max-width:1200px; }
+
+@media (max-width: 680px) {
+  .static-topbar { height:62px;padding:0 14px; }
+  .static-home-link { padding:9px 11px;font-size:11px; }
+  .legal-page { padding:38px 14px 42px; }
+  .legal-page .page-title { margin-bottom:20px; }
+  .legal-page .page-title h1 { font-size:clamp(28px,8vw,36px);letter-spacing:-1px; }
+  .legal-document { padding:20px 17px; }
+  .legal-document h2 { font-size:17px; }
+  .legal-document p,.legal-document li { font-size:13px; }
+  .legal-footer { margin:0 14px;padding:18px 0 25px; }
+  .legal-footer .brand { width:100%; }
+  .legal-footer .footer-links { width:100%;gap:10px 14px; }
+}
