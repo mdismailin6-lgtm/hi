@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function supportedDuration(duration) {
+      return duration in [
+        '1h', '2h', '1d', '2d', '1w', '2w', '3w',
+        '1m', '2m', '3m', '4m', '1y', '2y'
+      ];
+    }
+
+    function updateOwnProfileMetadata(userId) {
+      return isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'profileImage'])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() <= 100
+        && request.resource.data.profileImage is string;
+    }
+
+    function initializeOwnBalance(userId) {
+      return isOwner(userId)
+        && !resource.data.keys().hasAny(['balance'])
+        && request.resource.data.balance == 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance']);
+    }
+
+    function validBalancePurchaseUpdate(userId, paymentId) {
+      let payment = getAfter(/databases/$(database)/documents/payments/$(paymentId)).data;
+      let plan = get(/databases/$(database)/documents/subscription_plans/$(payment.selectedPlanId)).data;
+      let gameId = payment.gameId;
+      let subscription = request.resource.data.subscriptions[gameId];
+      return isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'balance', 'lastBalancePurchaseId', 'subscriptions',
+          'subscriptionStatus', 'activeSubscriptionPlan'
+        ])
+        && resource.data.balance is int
+        && plan.price is int
+        && request.resource.data.balance == resource.data.balance - plan.price
+        && payment.userId == userId
+        && payment.transactionId == paymentId
+        && payment.paymentMethod == 'Balance'
+        && payment.purchaseMethod == 'balance'
+        && payment.paymentStatus == 'Approved'
+        && payment.amount == plan.price
+        && payment.selectedPlan == plan.planName
+        && payment.duration == plan.duration
+        && payment.createdAt == request.time
+        && payment.verifiedAt == request.time
+        && plan.isActive == true
+        && plan.price > 0
+        && supportedDuration(plan.duration)
+        && (!plan.keys().hasAny(['gameId']) || plan.gameId == gameId)
+        && request.resource.data.lastBalancePurchaseId == paymentId
+        && request.resource.data.subscriptions.diff(resource.data.subscriptions).affectedKeys().hasOnly([gameId])
+        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'startedAt', 'purchaseId'])
+        && subscription.planId == payment.selectedPlanId
+        && subscription.planName == plan.planName
+        && subscription.duration == plan.duration
+        && subscription.startedAt == request.time
+        && subscription.purchaseId == paymentId
+        && request.resource.data.subscriptionStatus == 'Active'
+        && request.resource.data.activeSubscriptionPlan == plan.planName;
+    }
+
+    function validBalancePaymentCreate(paymentId) {
+      let plan = get(/databases/$(database)/documents/subscription_plans/$(request.resource.data.selectedPlanId)).data;
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let user = get(userPath).data;
+      let userAfter = getAfter(userPath).data;
+      let gameId = request.resource.data.gameId;
+      let subscription = userAfter.subscriptions[gameId];
+      return signedIn()
+        && request.resource.data.keys().hasAll([
+          'userId', 'gameId', 'paymentMethod', 'paymentMethodId', 'transactionId',
+          'purchaseMethod', 'amount', 'selectedPlan', 'selectedPlanId', 'duration',
+          'paymentStatus', 'createdAt', 'verifiedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'gameId', 'paymentMethod', 'paymentMethodId', 'transactionId',
+          'purchaseMethod', 'amount', 'selectedPlan', 'selectedPlanId', 'duration',
+          'paymentStatus', 'createdAt', 'verifiedAt'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.paymentMethod == 'Balance'
+        && request.resource.data.paymentMethodId == null
+        && request.resource.data.transactionId == paymentId
+        && request.resource.data.purchaseMethod == 'balance'
+        && request.resource.data.paymentStatus == 'Approved'
+        && request.resource.data.amount == plan.price
+        && request.resource.data.selectedPlan == plan.planName
+        && request.resource.data.duration == plan.duration
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.verifiedAt == request.time
+        && plan.isActive == true
+        && plan.price is int
+        && plan.price > 0
+        && supportedDuration(plan.duration)
+        && (!plan.keys().hasAny(['gameId']) || plan.gameId == gameId)
+        && user.balance is int
+        && user.balance >= plan.price
+        && userAfter.balance == user.balance - plan.price
+        && userAfter.lastBalancePurchaseId == paymentId
+        && userAfter.subscriptionStatus == 'Active'
+        && userAfter.activeSubscriptionPlan == plan.planName
+        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'startedAt', 'purchaseId'])
+        && subscription.planId == request.resource.data.selectedPlanId
+        && subscription.planName == plan.planName
+        && subscription.duration == plan.duration
+        && subscription.startedAt == request.time
+        && subscription.purchaseId == paymentId
+        && userAfter.subscriptions.diff(user.subscriptions).affectedKeys().hasOnly([gameId]);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll([
+          'userId', 'fullName', 'email', 'profileImage', 'createdAt',
+          'subscriptionStatus', 'subscriptionExpiry', 'activeSubscriptionPlan',
+          'subscriptions', 'balance'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'fullName', 'email', 'profileImage', 'createdAt',
+          'subscriptionStatus', 'subscriptionExpiry', 'activeSubscriptionPlan',
+          'subscriptions', 'balance'
+        ])
+        && request.resource.data.userId == userId
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() <= 100
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.profileImage is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.subscriptionStatus == 'Inactive'
+        && request.resource.data.subscriptionExpiry == null
+        && request.resource.data.activeSubscriptionPlan == null
+        && request.resource.data.subscriptions is map
+        && request.resource.data.subscriptions.keys().size() == 0
+        && request.resource.data.balance == 0;
+      allow update: if updateOwnProfileMetadata(userId)
+        || initializeOwnBalance(userId)
+        || (
+          isOwner(userId)
+          && request.resource.data.lastBalancePurchaseId is string
+          && existsAfter(/databases/$(database)/documents/payments/$(request.resource.data.lastBalancePurchaseId))
+          && validBalancePurchaseUpdate(userId, request.resource.data.lastBalancePurchaseId)
+        );
+      allow delete: if false;
+    }
+
+    match /payment_methods/{methodId} {
+      allow read: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isAdmin()
+        || (signedIn() && paymentId.matches('^bal_' + request.auth.uid + '_[0-9a-f-]{36}$'))
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && validBalancePaymentCreate(paymentId);
+      allow update, delete: if false;
+    }
+
+    match /subscription_plans/{planId} {
+      allow read: if isAdmin() || resource.data.isActive == true;
+      allow create, update: if isAdmin()
+        && supportedDuration(request.resource.data.duration);
+      allow delete: if isAdmin();
+    }
+  }
+}
