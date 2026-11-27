@@ -309,7 +309,6 @@ function renderHeader() {
   return `
     <header class="topbar">
       <a class="brand" href="#" data-view="home"><img class="brand-logo" src="${brandLogo}" alt=""><span>allvs<span class="brand-dot">.</span></span></a>
-      <nav class="desktop-nav">${navLink("home", "Home", "⌂")}${navLink("streams", "Stream", "📡")}${navLink("applications", "Applications", "▣")}${navLink("profile", "Orders", "▤")}${navLink("more", "More", "⋯")}</nav>
       <div class="top-actions">
         <button class="profile-button" data-view="profile"><span class="avatar">${state.user ? escapeHtml((state.user.displayName || state.user.email || "U").slice(0, 1).toUpperCase()) : "♙"}</span><span class="desktop-profile-label">${escapeHtml(displayName)}</span><span class="mobile-profile-label">${mobileLabel}</span></button>
       </div>
