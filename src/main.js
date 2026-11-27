@@ -29,6 +29,7 @@ const serviceVideos = {
   applications: new URL("./service-application.mp4", import.meta.url).href,
   stream: new URL("./service-stream.mp4", import.meta.url).href,
   orders: new URL("./service-orders.mp4", import.meta.url).href,
+  user: new URL("./user.mp4", import.meta.url).href,
   support: new URL("./service-support.mp4", import.meta.url).href,
   more: new URL("./service-more.mp4", import.meta.url).href
 };
@@ -299,7 +300,7 @@ function mediaVideo(source, className) {
 }
 
 function renderPageTitle(eyebrow, title, description, videoSource) {
-  return `<div class="page-title page-title-with-video">${mediaVideo(videoSource, "page-title-video")}<div class="page-title-copy"><span class="eyebrow">${escapeHtml(eyebrow)}</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div></div>`;
+  return `<div class="page-title page-title-with-video">${mediaVideo(videoSource, "page-title-video")}<div class="page-title-copy"><span class="eyebrow">${escapeHtml(eyebrow)}</span><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ""}</div></div>`;
 }
 
 function renderHeader() {
@@ -321,7 +322,7 @@ function renderHome() {
       <section class="hero">
         <iframe class="hero-video" src="https://www.youtube-nocookie.com/embed/YxJjFjP0crs?rel=0&amp;playsinline=1" title="Patar Bashori | Coke Studio Bangla | Season 4 | Ishaan x Sunidhi | Adit Rahman" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </section>
-      <div class="home-announcement"><span class="announcement-icon" aria-hidden="true">!</span><div class="announcement-marquee"><div class="announcement-track"><div class="announcement-content"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><a href="https://wa.me/8801872974029" target="_blank" rel="noopener noreferrer">WhatsApp: 01872974029</a></div><div class="announcement-content" aria-hidden="true"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><span>WhatsApp: 01872974029</span></div></div></div><button class="text-button" data-view="applications">Apps <span>→</span></button></div>
+      <div class="home-announcement"><span class="announcement-icon" aria-hidden="true"><span>📢</span><b>NOTICE</b></span><div class="announcement-marquee"><div class="announcement-track"><div class="announcement-content"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><a href="https://wa.me/8801872974029" target="_blank" rel="noopener noreferrer">WhatsApp: 01872974029</a></div><div class="announcement-content" aria-hidden="true"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><span>WhatsApp: 01872974029</span></div></div></div></div>
       <section class="quick-access" aria-label="Main menu">
         <button class="quick-link" data-view="streams">${mediaVideo(serviceVideos.stream, "quick-link-video")}<small>Stream</small></button>
         <button class="quick-link" data-view="applications">${mediaVideo(serviceVideos.applications, "quick-link-video")}<small>Applications</small></button>
@@ -329,12 +330,34 @@ function renderHome() {
         <button class="quick-link" data-view="support">${mediaVideo(serviceVideos.support, "quick-link-video")}<small>Support</small></button>
         <button class="quick-link" data-view="more">${mediaVideo(serviceVideos.more, "quick-link-video")}<small>More...</small></button>
       </section>
-      <section class="section-block">
-        <div class="section-heading"><div><span class="eyebrow">OUR CATEGORIES</span><h2>Stream & Applications</h2></div><button class="text-button" data-view="games">সব দেখুন <span>→</span></button></div>
-        ${serviceCategoryGrid(games)}
+      <section class="section-block home-stream-section">
+        <div class="section-heading"><div><span class="eyebrow">LIVE STREAM</span><h2>লাইভ স্ট্রিম প্যাকেজ</h2></div><button class="text-button" data-view="streams">সব দেখুন <span>→</span></button></div>
+        ${renderHomeStreamPlans()}
       </section>
-      <section class="promo-strip"><div class="promo-icon">✦</div><div><span class="eyebrow">আপনার অর্ডার</span><h3>কেনা application ও পেমেন্ট দেখুন</h3></div><button class="button button-light" data-view="profile">Orders দেখুন <span>→</span></button></section>
     </main>`;
+}
+
+function renderHomeStreamPlans() {
+    const streamGame = games.find((game) => game.serviceType === "stream");
+    if (!streamGame) throw new Error("Live Stream category is not configured.");
+    const plans = state.plans
+      .filter((plan) => plan.isActive && plan.gameId === streamGame.id && planDurations.includes(plan.duration))
+      .sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
+
+    if (!plans.length) {
+      return `<div class="empty-state compact"><p>এখনো কোনো Live Stream package যোগ করা হয়নি।</p></div>`;
+    }
+
+    return `<div class="home-stream-carousel" role="region" aria-label="Live Stream packages" tabindex="0">${plans.map((plan) => `
+      <article class="home-stream-card">
+        <div class="home-stream-art"><span class="live-badge"><i></i> LIVE STREAM</span><span class="home-stream-play" aria-hidden="true">▶</span></div>
+        <div class="home-stream-card-body">
+          <span class="eyebrow">${escapeHtml(plan.duration)}</span>
+          <h3>${escapeHtml(plan.planName || "Live Stream")}</h3>
+          <p>${escapeHtml(plan.description || "লাইভ স্ট্রিম দেখার অ্যাক্সেস প্যাকেজ।")}</p>
+          <div class="home-stream-card-footer"><strong>${money(plan.price)}</strong><button class="card-play" data-subscribe="${escapeHtml(plan.id)}">প্যাকেজ নিন</button></div>
+        </div>
+      </article>`).join("")}</div>`;
 }
 
 function serviceCategoryGrid(items) {
@@ -355,7 +378,7 @@ function renderPlans() {
   const methods = state.methods.filter((method) => method.isActive).sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
   const availableBalance = Number(state.profile?.balance || 0);
   const balanceCanCoverPlan = state.paymentPlan && availableBalance >= Number(state.paymentPlan.price);
-  return `<main class="page-shell">${renderPageTitle("SERVICE PACKAGES", game.name, "Balance দিয়ে কিনলে সার্ভিস সঙ্গে সঙ্গে চালু হবে। Transaction ID payment যাচাইয়ের পর চালু হবে।", serviceVideos[game.serviceType])}
+  return `<main class="page-shell">${renderPageTitle("SERVICE PACKAGES", game.name, "", serviceVideos[game.serviceType])}
     ${plans.length ? `<div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="eyebrow">${escapeHtml(plan.duration)}</span><h2>${money(plan.price)}</h2><p>${escapeHtml(plan.description || "সম্পূর্ণ সার্ভিস অ্যাক্সেস")}</p><button class="button button-primary full-width" data-subscribe="${escapeHtml(plan.id)}">প্যাকেজ কিনুন <span>→</span></button></article>`).join("")}</div>` : `<div class="empty-state"><span>✦</span><h3>এখনো কোনো প্যাকেজ নেই</h3><p>অ্যাডমিন প্যানেল থেকে এই সার্ভিসের জন্য প্যাকেজ যোগ করুন।</p></div>`}
     ${state.paymentPlan ? `<div class="modal-backdrop" data-close-modal><form class="modal-card" id="payment-form"><button type="button" class="modal-close" data-close-modal aria-label="বন্ধ করুন">×</button><span class="eyebrow">PAYMENT OPTIONS</span><h2>পেমেন্ট পদ্ধতি বেছে নিন</h2><p>নির্বাচিত প্ল্যান: <b>${escapeHtml(state.paymentPlan.duration)} — ${money(state.paymentPlan.price)}</b></p>
       <section class="balance-purchase"><div><small>আপনার balance</small><strong>${money(availableBalance)}</strong></div><button class="button button-primary full-width" type="button" id="balance-purchase-button" ${balanceCanCoverPlan ? "" : "disabled"}>Balance দিয়ে কিনুন — ${money(state.paymentPlan.price)}</button>${balanceCanCoverPlan ? "" : `<small>Balance পর্যাপ্ত নয়। Transaction ID payment option ব্যবহার করুন।</small>`}</section>
@@ -376,13 +399,13 @@ function renderMore() {
 
 function renderProfile() {
   if (!state.user) {
-    return `<main class="page-shell auth-layout"><form class="auth-card" id="auth-form">${mediaVideo(serviceVideos.orders, "auth-video")}<span class="eyebrow">WELCOME TO ALLVS</span><h1>আপনার অ্যাকাউন্টে প্রবেশ করুন</h1><p>লাইভ স্ট্রিম ও application package কিনতে লগ ইন করুন।</p><div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="login">লগ ইন</button><button type="button" class="auth-tab" data-auth-mode="signup">নতুন অ্যাকাউন্ট</button></div><div id="name-field" class="hidden"><label>আপনার নাম<input name="fullName" autocomplete="name" maxlength="100"></label></div><label>ইমেইল<input type="email" name="email" required autocomplete="email"></label><label>পাসওয়ার্ড<input type="password" name="password" required minlength="6" autocomplete="current-password"></label><button type="submit" class="button button-primary full-width" id="auth-submit">লগ ইন করুন <span>→</span></button><div class="form-error" id="auth-error"></div></form></main>`;
+    return `<main class="page-shell auth-layout"><form class="auth-card" id="auth-form">${mediaVideo(serviceVideos.user, "auth-video")}<span class="eyebrow">WELCOME TO ALLVS</span><h1>আপনার অ্যাকাউন্টে প্রবেশ করুন</h1><p>লাইভ স্ট্রিম ও application package কিনতে লগ ইন করুন।</p><div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="login">লগ ইন</button><button type="button" class="auth-tab" data-auth-mode="signup">নতুন অ্যাকাউন্ট</button></div><div id="name-field" class="hidden"><label>আপনার নাম<input name="fullName" autocomplete="name" maxlength="100"></label></div><label>ইমেইল<input type="email" name="email" required autocomplete="email"></label><label>পাসওয়ার্ড<input type="password" name="password" required minlength="6" autocomplete="current-password"></label><button type="submit" class="button button-primary full-width" id="auth-submit">লগ ইন করুন <span>→</span></button><div class="form-error" id="auth-error"></div></form></main>`;
   }
   const expiryMillis = getLatestSubscriptionExpiry();
   const expiry = expiryMillis ? new Date(expiryMillis).toLocaleString("bn-BD") : "—";
   const subscriptionStatus = expiryMillis > Date.now() ? "Active" : "Inactive";
   const balance = state.profile ? money(Number(state.profile.balance || 0)) : "—";
-  return `<main class="page-shell">${renderPageTitle("YOUR ACCOUNT", `স্বাগতম, ${state.user.displayName || state.user.email}`, "আপনার balance, সার্ভিস অ্যাক্সেস ও অর্ডারের অবস্থা।", serviceVideos.orders)}<div class="profile-grid"><section class="panel"><span class="eyebrow">ACCOUNT</span><h2>${escapeHtml(state.user.email)}</h2><p>Balance: <b class="text-success">${balance}</b></p><p>Service status: <b class="${subscriptionStatus === "Active" ? "text-success" : ""}">${subscriptionStatus}</b></p><p>সর্বশেষ মেয়াদ: ${escapeHtml(expiry)}</p><button class="button button-outline" id="logout-button">লগ আউট</button></section><section class="panel"><span class="eyebrow">YOUR ORDERS</span><h2>অর্ডার ও পেমেন্ট</h2>${state.payments.length ? `<div class="payment-list">${state.payments.map((payment) => `<div class="payment-row"><div><b>${escapeHtml(payment.selectedPlan || "Service package")}</b><small>${escapeHtml(payment.paymentMethod === "Balance" ? "Balance purchase" : payment.transactionId || "")}</small></div><span class="status status-${String(payment.paymentStatus || "").toLowerCase()}">${escapeHtml(payment.paymentStatus)}</span></div>`).join("")}</div>` : `<p>এখনো কোনো অর্ডার নেই।</p>`}</section></div></main>`;
+  return `<main class="page-shell">${renderPageTitle("YOUR ACCOUNT", `স্বাগতম, ${state.user.displayName || state.user.email}`, "আপনার balance, সার্ভিস অ্যাক্সেস ও অর্ডারের অবস্থা।", serviceVideos.user)}<div class="profile-grid"><section class="panel"><span class="eyebrow">ACCOUNT</span><h2>${escapeHtml(state.user.email)}</h2><p>Balance: <b class="text-success">${balance}</b></p><p>Service status: <b class="${subscriptionStatus === "Active" ? "text-success" : ""}">${subscriptionStatus}</b></p><p>সর্বশেষ মেয়াদ: ${escapeHtml(expiry)}</p><button class="button button-outline" id="logout-button">লগ আউট</button></section><section class="panel"><span class="eyebrow">YOUR ORDERS</span><h2>অর্ডার ও পেমেন্ট</h2>${state.payments.length ? `<div class="payment-list">${state.payments.map((payment) => `<div class="payment-row"><div><b>${escapeHtml(payment.selectedPlan || "Service package")}</b><small>${escapeHtml(payment.paymentMethod === "Balance" ? "Balance purchase" : payment.transactionId || "")}</small></div><span class="status status-${String(payment.paymentStatus || "").toLowerCase()}">${escapeHtml(payment.paymentStatus)}</span></div>`).join("")}</div>` : `<p>এখনো কোনো অর্ডার নেই।</p>`}</section></div></main>`;
 }
 
 function renderGame() {
@@ -612,6 +635,8 @@ function bindDynamicContent() {
       return;
     }
     state.paymentPlan = state.plans.find((plan) => plan.id === button.dataset.subscribe);
+    const planGame = games.find((game) => game.id === state.paymentPlan?.gameId);
+    if (planGame) state.selectedGame = planGame;
     state.balancePurchaseRequestId = crypto.randomUUID();
     render();
   }));
