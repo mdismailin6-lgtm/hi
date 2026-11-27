@@ -319,15 +319,9 @@ function renderHome() {
   return `
     <main class="home-page">
       <section class="hero">
-        <div class="hero-copy"><span class="eyebrow"><i class="live-dot"></i> LIVE STREAM & APPLICATIONS</span>
-          <h1>লাইভ স্ট্রিম,<br><em>অ্যাপ্লিকেশন বিক্রি।</em></h1>
-          <p>লাইভ স্ট্রিম ও বিক্রির জন্য application—দুইটি আলাদা পেজে দেখুন।</p>
-          <button class="button button-primary" data-view="games">ক্যাটাগরি দেখুন <span>→</span></button>
-        </div>
-        <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="hero-flag flag-one">🎥</span><span class="hero-flag flag-two">📱</span><span class="hero-flag flag-three">📡</span><div class="hero-core">LIVE</div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div>
-        <div class="hero-index">01 <span></span> 02</div>
+        <iframe class="hero-video" src="https://www.youtube-nocookie.com/embed/YxJjFjP0crs?rel=0&amp;playsinline=1" title="Patar Bashori | Coke Studio Bangla | Season 4 | Ishaan x Sunidhi | Adit Rahman" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </section>
-      <div class="home-announcement"><span class="announcement-icon">!</span><p>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</p><button class="text-button" data-view="applications">Apps <span>→</span></button></div>
+      <div class="home-announcement"><span class="announcement-icon" aria-hidden="true">!</span><div class="announcement-marquee"><div class="announcement-track"><div class="announcement-content"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><a href="https://wa.me/8801872974029" target="_blank" rel="noopener noreferrer">WhatsApp: 01872974029</a></div><div class="announcement-content" aria-hidden="true"><span>Stream content ও application sales আলাদা পেজে সাজানো হয়েছে।</span><span>WhatsApp: 01872974029</span></div></div></div><button class="text-button" data-view="applications">Apps <span>→</span></button></div>
       <section class="quick-access" aria-label="Main menu">
         <button class="quick-link" data-view="streams">${mediaVideo(serviceVideos.stream, "quick-link-video")}<small>Stream</small></button>
         <button class="quick-link" data-view="applications">${mediaVideo(serviceVideos.applications, "quick-link-video")}<small>Applications</small></button>
@@ -373,7 +367,7 @@ function renderPlans() {
 }
 
 function renderSupport() {
-  return `<main class="page-shell">${renderPageTitle("SUPPORT", "সাপোর্ট", "সাপোর্টের যোগাযোগের তথ্য যোগ হলে এখানে দেখানো হবে।", serviceVideos.support)}<section class="panel"><h2>আপনার অর্ডার খুঁজছেন?</h2><p>অর্ডার ও পেমেন্টের অবস্থা আপনার অ্যাকাউন্টে দেখুন।</p><button class="button button-primary" data-view="profile">অর্ডার দেখুন <span>→</span></button></section></main>`;
+  return `<main class="page-shell">${renderPageTitle("SUPPORT", "সাপোর্ট", "WhatsApp-এ আমাদের সাথে যোগাযোগ করুন: 01872974029", serviceVideos.support)}<section class="panel"><h2>WhatsApp সাপোর্ট</h2><p>সাহায্যের জন্য WhatsApp-এ মেসেজ করুন: <b>01872974029</b></p><a class="button button-primary" href="https://wa.me/8801872974029" target="_blank" rel="noopener noreferrer">WhatsApp-এ মেসেজ করুন <span>↗</span></a></section><section class="panel"><h2>আপনার অর্ডার খুঁজছেন?</h2><p>অর্ডার ও পেমেন্টের অবস্থা আপনার অ্যাকাউন্টে দেখুন।</p><button class="button button-primary" data-view="profile">অর্ডার দেখুন <span>→</span></button></section></main>`;
 }
 
 function renderMore() {
