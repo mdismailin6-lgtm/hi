@@ -371,14 +371,30 @@ function renderGames() {
   return `<main class="page-shell"><div class="page-title"><span class="eyebrow">SALES CATEGORIES</span><h1>Stream ও Applications</h1><p>লাইভ স্ট্রিম এবং বিক্রির application আলাদা করে দেখুন।</p></div>${serviceCategoryGrid(games)}</main>`;
 }
 
+function renderDemoLiveStreams() {
+  const demos = ["01", "02", "03", "04", "05"];
+  return `<section class="demo-stream-section" aria-labelledby="demo-stream-heading">
+    <div class="section-heading"><div><span class="eyebrow">DEMO CONTENT</span><h2 id="demo-stream-heading">Demo Live Streams</h2></div></div>
+    <div class="demo-stream-grid">${demos.map((number) => `
+      <article class="demo-stream-card">
+        <div class="demo-stream-card-top"><span class="demo-stream-badge">DEMO</span><span class="demo-stream-number">${number}</span></div>
+        <span class="demo-stream-icon" aria-hidden="true">📡</span>
+        <h3>Live Stream Demo ${number}</h3>
+        <p>ডেমো কার্ড — এখানে এখনো কোনো live video বা কেনার প্যাকেজ যুক্ত নেই।</p>
+      </article>`).join("")}
+    </div>
+  </section>`;
+}
+
 function renderPlans() {
   const game = state.selectedGame;
   const plans = state.plans.filter((plan) => plan.isActive && plan.gameId === game.id && planDurations.includes(plan.duration)).sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
   const methods = state.methods.filter((method) => method.isActive).sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
   const availableBalance = Number(state.profile?.balance || 0);
   const balanceCanCoverPlan = state.paymentPlan && availableBalance >= Number(state.paymentPlan.price);
-  return `<main class="page-shell">${renderPageTitle("SERVICE PACKAGES", game.name, "", serviceVideos[game.serviceType])}
-    ${plans.length ? `<div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="eyebrow">${escapeHtml(plan.duration)}</span><h2>${money(plan.price)}</h2><p>${escapeHtml(plan.description || "সম্পূর্ণ সার্ভিস অ্যাক্সেস")}</p><button class="button button-primary full-width" data-subscribe="${escapeHtml(plan.id)}">প্যাকেজ কিনুন <span>→</span></button></article>`).join("")}</div>` : `<div class="empty-state"><span>✦</span><h3>এখনো কোনো প্যাকেজ নেই</h3><p>অ্যাডমিন প্যানেল থেকে এই সার্ভিসের জন্য প্যাকেজ যোগ করুন।</p></div>`}
+  return `<main class="page-shell plans-page">${renderPageTitle("SERVICE PACKAGES", game.name, "", serviceVideos[game.serviceType])}
+    ${plans.length ? `<div class="plan-grid">${plans.map((plan) => `<article class="plan-card"><span class="eyebrow">${escapeHtml(plan.duration)}</span><h2>${money(plan.price)}</h2><p>${escapeHtml(plan.description || "সম্পূর্ণ সার্ভিস অ্যাক্সেস")}</p><button class="button button-primary full-width" data-subscribe="${escapeHtml(plan.id)}">প্যাকেজ কিনুন <span>→</span></button></article>`).join("")}</div>` : `<div class="empty-state"><span>✦</span><h3>এখনো কোনো প্যাকেজ নেই</h3><p>${game.serviceType === "stream" ? "নিচের ডেমো কার্ডগুলো শুধু নমুনা; আসল প্যাকেজ Admin থেকে যোগ করতে হবে।" : "অ্যাডমিন প্যানেল থেকে এই সার্ভিসের জন্য প্যাকেজ যোগ করুন।"}</p></div>`}
+    ${game.serviceType === "stream" ? renderDemoLiveStreams() : ""}
     ${state.paymentPlan ? `<div class="modal-backdrop" data-close-modal><form class="modal-card" id="payment-form"><button type="button" class="modal-close" data-close-modal aria-label="বন্ধ করুন">×</button><span class="eyebrow">PAYMENT OPTIONS</span><h2>পেমেন্ট পদ্ধতি বেছে নিন</h2><p>নির্বাচিত প্ল্যান: <b>${escapeHtml(state.paymentPlan.duration)} — ${money(state.paymentPlan.price)}</b></p>
       <section class="balance-purchase"><div><small>আপনার balance</small><strong>${money(availableBalance)}</strong></div><button class="button button-primary full-width" type="button" id="balance-purchase-button" ${balanceCanCoverPlan ? "" : "disabled"}>Balance দিয়ে কিনুন — ${money(state.paymentPlan.price)}</button>${balanceCanCoverPlan ? "" : `<small>Balance পর্যাপ্ত নয়। Transaction ID payment option ব্যবহার করুন।</small>`}</section>
       <p class="payment-choice-separator">অথবা transaction ID দিয়ে পেমেন্ট করুন</p>

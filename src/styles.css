@@ -105,6 +105,7 @@ main { min-height: calc(100vh - 200px); }
 }
 @media (max-width: 680px) {
   body { padding-bottom:62px; }.topbar { height:62px;padding:0 16px; }.brand { font-size:19px; }.profile-button { padding:4px;border:0;background:transparent; }.profile-button>span:last-child { display:none; }.hero { margin:14px 12px 46px;min-height:520px;padding:48px 25px 225px;border-radius:19px; }.hero h1 { font-size:38px;letter-spacing:-1.5px; }.hero-copy p { font-size:12px; }.hero-art { width:310px;height:300px;right:calc(50% - 155px);top:auto;bottom:-48px;transform:scale(.77);transform-origin:center top; }.hero-index { bottom:14px;right:18px; }.section-block,.page-shell { padding:0 14px 48px; }.section-heading h2 { font-size:19px; }.game-grid { grid-template-columns:1fr;gap:13px; }.game-cover { height:175px; }.game-card-body p { min-height:auto; } .page-shell { padding-top:40px; }.page-title { margin-bottom:24px; }.page-title h1 { font-size:34px; }.plan-grid { grid-template-columns:1fr 1fr;gap:10px; }.plan-card { padding:17px; }.plan-card h2 { font-size:27px; }.plan-card p { min-height:40px; }.profile-grid,.admin-grid { grid-template-columns:1fr; }.auth-layout { min-height:calc(100vh - 220px); }.auth-card { padding:24px; }.game-layout { padding:15px 12px 40px; }.game-heading { align-items:flex-start;gap:10px; }.game-heading h1 { font-size:25px; }.game-status { font-size:8px;white-space:nowrap; }.game-columns { grid-template-columns:1fr; }.arena { padding:12px; }.arena-stage { min-height:280px;gap:14px;padding:22px 12px; }.arena-controls { gap:7px; }.arena-controls .button { min-width:0;flex:1;padding:12px 9px;font-size:10px; }.game-sidebar { grid-template-columns:1fr 1fr;gap:10px; }.stat-panel,.leaderboard { padding:14px; }.current-winner { display:grid;gap:4px; }.current-winner b { text-align:left; }.game-bottom { grid-template-columns:1fr; }.settings-grid { grid-template-columns:1fr 1fr; }.footer { margin:0 14px;padding:18px 0 10px;flex-wrap:wrap;gap:9px 15px; }.footer .brand { width:100%; }.footer>span { font-size:9px; }.mobile-nav { display:flex;position:fixed;z-index:25;bottom:0;left:0;right:0;height:62px;padding:5px 5px max(5px,env(safe-area-inset-bottom));justify-content:space-around;background:rgba(20,24,35,.97);border-top:1px solid var(--line);backdrop-filter:blur(16px); }  .mobile-nav .nav-link { justify-content:center;gap:0;flex:1;padding:2px;flex-direction:column;font-size:9px; }.mobile-nav .nav-link span { font-size:17px; }.toast { top:70px; }.modal-card { padding:24px; }
+
 }
 
 .footer-links { display:flex;flex-wrap:wrap;gap:8px 16px; }
@@ -713,4 +714,32 @@ main { min-height: calc(100vh - 200px); }
     margin: 0 auto 28px;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+}
+
+.page-shell.plans-page { width:100%;max-width:none;margin:0;padding:40px 24px 60px; }
+
+@media (max-width: 680px) {
+  .page-shell.plans-page { padding:30px 14px 36px; }
+}
+
+.demo-stream-section { margin-top:32px; }
+.demo-stream-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px; }
+.demo-stream-card { min-width:0;padding:18px;border:1px solid #e5eaf1;border-radius:16px;background:#fff;box-shadow:0 3px 10px rgba(28,45,68,.05); }
+.demo-stream-card-top { display:flex;align-items:center;justify-content:space-between; }
+.demo-stream-badge { padding:5px 8px;border-radius:20px;background:#fff0f1;color:#c91c2a;font-size:9px;font-weight:800;letter-spacing:.8px; }
+.demo-stream-number { color:#9aa5b4;font:700 11px Manrope,sans-serif; }
+.demo-stream-icon { display:grid;width:44px;height:44px;margin:18px 0 12px;place-items:center;border-radius:13px;background:#fff0f1;font-size:22px; }
+.demo-stream-card h3 { margin:0 0 7px;color:#202b3b;font:700 15px/1.4 Manrope,"Noto Sans Bengali",sans-serif; }
+.demo-stream-card p { margin:0;color:#536174;font-size:12px;line-height:1.65; }
+
+@media (max-width: 900px) {
+  .demo-stream-grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+}
+
+@media (max-width: 680px) {
+  .demo-stream-section { margin-top:24px; }
+  .demo-stream-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+  .demo-stream-card { padding:14px; }
+  .demo-stream-card h3 { font-size:13px; }
+  .demo-stream-card p { font-size:11px; }
 }
