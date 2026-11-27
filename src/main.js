@@ -292,7 +292,7 @@ function callableErrorMessage(error, fallback) {
 }
 
 function navLink(view, label, icon) {
-  return `<button class="nav-link ${state.view === view ? "active" : ""}" data-view="${view}"><span>${icon}</span>${label}</button>`;
+  return `<button class="nav-link ${state.view === view ? "active" : ""}" data-view="${view}" aria-label="${escapeHtml(label)}"><span aria-hidden="true">${icon}</span></button>`;
 }
 
 function mediaVideo(source, className) {
