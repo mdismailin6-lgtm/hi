@@ -60,6 +60,7 @@ const state = {
   isAdmin: false,
   view: "home",
   authReturnView: "home",
+  gameReturnView: "streams",
   selectedGame: games[0],
   selectedStreamPlanId: "",
   paymentPlan: null,
@@ -85,6 +86,8 @@ const state = {
 
 let unsubscribeAccountListeners = [];
 let unsubscribeCatalogListeners = [];
+let speechSynthesisUnlocked = false;
+let speechUnsupportedNotified = false;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -620,7 +623,12 @@ function renderGameSettings() {
   const roundDelaySeconds = getGameSettingNumber("roundDelaySeconds", 4, 1, 12);
   const selectedCount = countries.filter((country) => selectedCountryIds.has(country.id)).length;
 
-  return `<div class="game-settings-toolbar"><button class="game-settings-button" type="button" data-toggle-game-settings aria-expanded="${state.settingsOpen}" aria-label="Open settings" title="Settings"><span aria-hidden="true">⚙</span></button></div>
+  return `<div class="game-settings-toolbar">
+    <button class="game-back-button" type="button" data-back-from-game aria-label="ব্যাকে ফিরে যান" title="Back">
+      <span aria-hidden="true">←</span> <span>Back</span>
+    </button>
+    <button class="game-settings-button" type="button" data-toggle-game-settings aria-expanded="${state.settingsOpen}" aria-label="Open settings" title="Settings"><span aria-hidden="true">⚙</span></button>
+  </div>
     ${state.settingsOpen ? `<div class="game-settings-backdrop" data-game-settings-backdrop>
       <section class="game-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="game-settings-title" tabindex="-1">
         <header class="game-settings-heading"><div><span class="eyebrow">CUSTOMIZE YOUR GAME</span><h2 id="game-settings-title">Game settings</h2></div><button class="game-settings-close" type="button" data-close-game-settings aria-label="Close settings">×</button></header>
@@ -641,7 +649,7 @@ function renderGameSettings() {
             <label class="game-setting-range"><span><b>Delay before next round</b><output data-range-output="roundDelaySeconds">${formatGameSettingValue("roundDelaySeconds", roundDelaySeconds)}</output></span><input type="range" name="roundDelaySeconds" min="1" max="12" step="1" value="${roundDelaySeconds}" data-game-setting-range></label>
           </section>
           <section class="game-settings-section game-settings-audio">
-            <label><input type="checkbox" name="announceWinner" ${settings.announceWinner !== false ? "checked" : ""}><span>Winner voice announcement</span></label>
+            <span class="game-winner-voice-status">Winner voice announcement is always on.</span>
             <label><input type="checkbox" name="sound" ${settings.sound ? "checked" : ""}><span>Round sound effect</span></label>
           </section>
           <p class="game-settings-error" role="alert" hidden></p>
@@ -669,7 +677,7 @@ function renderGame() {
       return `<article class="podium-card podium-place-${place}${country.id === state.stats.lastWinner ? " podium-current-winner" : ""}"><span class="podium-flag">${countryFlagMarkup(country.id) || country.flag}</span><b class="podium-rank">#${place}</b><strong>${escapeHtml(country.name)}</strong><small>WINS ${state.stats.wins[country.id] || 0}</small></article>`;
     }).join("")}</section>
     <section class="neon-arena-panel"><div class="arena-canvas-wrap"><canvas id="arena-canvas" aria-label="Flag-drop arena"></canvas><div id="arena-flag-overlay" class="arena-flag-overlay" aria-hidden="true"></div></div><div id="arena-dropped-tray" class="arena-dropped-tray" data-drop-ids="${droppedFlags.map((ball) => escapeHtml(ball.id)).join(",")}" aria-label="Dropped countries">${renderDroppedFlags(droppedFlags)}</div></section>
-    ${winner ? `<section class="game-winner-screen" role="status" aria-live="assertive"><div class="game-winner-card"><span class="game-winner-label">WINNER IS</span><div class="game-winner-flag">${countryFlagMarkup(winner.id) || winner.flag}</div><h1>${escapeHtml(winner.name)}</h1><p>${state.stats.wins[winner.id] || 0} WINS</p></div></section>` : ""}
+    ${winner ? `<section class="game-winner-screen" role="status" aria-live="assertive"><div class="game-winner-card"><span class="game-winner-label">WINNER IS</span><div class="game-winner-flag">${countryFlagMarkup(winner.id) || winner.flag}</div><h1>${escapeHtml(winner.name)}</h1><p>${state.stats.wins[winner.id] || 0} WINS</p><div class="game-winner-actions"><button type="button" class="game-winner-back-btn" data-back-from-game><span aria-hidden="true">←</span> ব্যাকে যান</button></div></div></section>` : ""}
     </main>`;
 }
 
@@ -950,6 +958,7 @@ async function openGame(game) {
       notify("এই গেমের সক্রিয় সাবস্ক্রিপশন নেই।");
       return;
     }
+    state.gameReturnView = state.view && state.view !== "game" ? state.view : (game.serviceType === "stream" ? "streams" : "home");
     state.game = game;
     state.gameExpiry = getGameSubscriptionExpiry(game.id);
     state.settings = await getGameSettings(game.id);
@@ -1096,7 +1105,6 @@ async function finishArenaRound(winner) {
   const gameSessionId = state.gameSessionId;
   const completedStats = state.stats;
   const playSound = state.settings.sound;
-  const announceWinnerOnFinish = state.settings.announceWinner !== false;
   if (state.animationFrame !== null) window.cancelAnimationFrame(state.animationFrame);
   state.animationFrame = null;
   try {
@@ -1107,10 +1115,10 @@ async function finishArenaRound(winner) {
     completedStats.lastWinner = winner.id;
     completedStats.history.unshift({ round, winnerId: winner.id, timestamp });
     completedStats.history = completedStats.history.slice(0, 200);
-    await saveGameStats(completedGame.id, completedStats);
     if (playSound) playRoundSound();
     render();
-    if (announceWinnerOnFinish && state.view === "game" && state.gameSessionId === gameSessionId) announceWinner(winner);
+    if (state.view === "game" && state.gameSessionId === gameSessionId) announceWinner(winner);
+    await saveGameStats(completedGame.id, completedStats);
     if (state.view === "game" && state.game?.id === completedGame.id && state.gameSessionId === gameSessionId) {
       state.roundTimer = window.setTimeout(() => {
         if (state.gameSessionId === gameSessionId) startArenaRound();
@@ -1137,10 +1145,14 @@ async function finishArenaRound(winner) {
 function announceWinner(winner) {
   if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") {
     console.warn("Winner announcement is unavailable because this browser does not support speech synthesis.");
+    if (!speechUnsupportedNotified) {
+      speechUnsupportedNotified = true;
+      notify("এই ব্রাউজারে voice announcement সমর্থিত নয়।", "error");
+    }
     return;
   }
 
-  const utterance = new window.SpeechSynthesisUtterance(`Winner is ${winner.name}`);
+  const utterance = new window.SpeechSynthesisUtterance(`This round winner is ${winner.name}`);
   utterance.lang = "en-US";
   utterance.rate = 0.9;
   utterance.pitch = 1;
@@ -1159,6 +1171,24 @@ function announceWinner(winner) {
     window.speechSynthesis.speak(utterance);
   } catch (error) {
     console.error("Could not start the winner voice announcement:", error);
+  }
+}
+
+function unlockWinnerSpeech() {
+  if (speechSynthesisUnlocked
+    || !("speechSynthesis" in window)
+    || typeof window.SpeechSynthesisUtterance !== "function") return;
+
+  try {
+    window.speechSynthesis.getVoices();
+    const warmup = new window.SpeechSynthesisUtterance("Ready");
+    warmup.volume = 0;
+    warmup.lang = "en-US";
+    window.speechSynthesis.speak(warmup);
+    window.speechSynthesis.resume();
+    speechSynthesisUnlocked = true;
+  } catch (error) {
+    console.error("Could not prepare mobile winner announcements:", error);
   }
 }
 
@@ -1269,7 +1299,6 @@ function bindDynamicContent() {
         ballSizeBoost: Number(formData.get("ballSizeBoost")),
         exitGapDegrees: Number(formData.get("exitGapDegrees")),
         roundDelaySeconds: Number(formData.get("roundDelaySeconds")),
-        announceWinner: formData.has("announceWinner"),
         sound: formData.has("sound")
       };
       if (countryIds.length < 2 || countryIds.some((countryId) => !allowedCountryIds.has(countryId))) {
@@ -1353,9 +1382,17 @@ function bindDynamicContent() {
     state.selectedStreamPlanId = button.dataset.selectStreamPlan;
     render();
   }));
+  document.querySelectorAll("[data-back-from-game]").forEach((button) => button.addEventListener("click", () => {
+    stopGame();
+    state.view = state.gameReturnView || (state.game?.serviceType === "stream" ? "streams" : "home");
+    render();
+  }));
   document.querySelectorAll("[data-play-game]").forEach((button) => button.addEventListener("click", () => {
     const game = games.find((item) => item.id === button.dataset.playGame);
-    if (game) openGame(game);
+    if (game) {
+      unlockWinnerSpeech();
+      openGame(game);
+    }
   }));
   document.querySelectorAll("[data-subscribe]").forEach((button) => button.addEventListener("click", () => {
     if (!state.user) {
@@ -1650,9 +1687,23 @@ window.addEventListener("online", () => {
 });
 
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && state.profileOpen) {
-    state.profileOpen = false;
-    render();
+  if (event.key === "Escape") {
+    if (state.profileOpen) {
+      state.profileOpen = false;
+      render();
+      return;
+    }
+    if (state.settingsOpen) {
+      state.settingsOpen = false;
+      render();
+      return;
+    }
+    if (state.view === "game") {
+      stopGame();
+      state.view = state.gameReturnView || (state.game?.serviceType === "stream" ? "streams" : "home");
+      render();
+      return;
+    }
   }
 });
 

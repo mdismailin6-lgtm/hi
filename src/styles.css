@@ -965,7 +965,51 @@ main { min-height: calc(100vh - 200px); }
   background: #03050a;
   color: #f5f8ff;
 }
-.game-settings-toolbar { display: flex; justify-content: flex-end; margin: 0 0 4px; }
+.game-settings-toolbar {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+  width: 100%;
+}
+.game-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #264563;
+  border-radius: 17px;
+  background: #0a1422;
+  color: #dce8f8;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+.game-back-button span:first-child {
+  color: #61caff;
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.game-back-button:hover {
+  background: #112238;
+  border-color: #386490;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(97,202,255,.25);
+}
+.game-back-button:hover span:first-child {
+  transform: translateX(-2px);
+}
+.game-back-button:active {
+  transform: scale(0.96);
+}
 .game-settings-button { display: inline-grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 1px solid #264563; border-radius: 50%; background: #0a1422; color: #dce8f8; cursor: pointer; }
 .game-settings-button span { color: #61caff; font-size: 17px; line-height: 1; }
 .game-settings-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,3,9,.82); backdrop-filter: blur(7px); }
@@ -1029,11 +1073,41 @@ main { min-height: calc(100vh - 200px); }
 .game-winner-flag .country-flag-art { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
 .game-winner-card h1 { margin: 0; color: #fff; font-size: clamp(28px,8vw,42px); text-shadow: 0 0 20px rgba(79,180,255,.55); }
 .game-winner-card p { margin: 10px 0 0; color: #ffd35b; font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+.game-winner-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+.game-winner-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border: 1px solid rgba(255, 211, 91, 0.45);
+  border-radius: 20px;
+  background: rgba(10, 20, 34, 0.85);
+  color: #ffd35b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.game-winner-back-btn:hover {
+  background: rgba(255, 211, 91, 0.2);
+  border-color: #ffd35b;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.game-winner-back-btn:active {
+  transform: scale(0.97);
+}
 @keyframes winner-screen-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 body.game-stream-mode { background: #03050a; }
 body.game-stream-mode .mobile-nav { display: none; }
 @media (max-width: 560px) {
   .neon-arena-page { min-height: 100vh; min-height: 100dvh; padding: 34px 10px calc(78px + env(safe-area-inset-bottom)); }
+  .game-back-button { height: 32px; padding: 0 11px; font-size: 12px; }
   .game-settings-backdrop { padding: 10px; }
   .game-settings-dialog { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); padding: 15px; border-radius: 16px; }
   .game-settings-actions { bottom: -15px; margin: 14px -15px -15px; padding: 10px 15px 13px; }

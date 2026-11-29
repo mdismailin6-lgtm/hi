@@ -55,7 +55,6 @@ export async function getGameSettings(gameId) {
     roundDelaySeconds: 4,
     automatic: true,
     sound: false,
-    announceWinner: true,
     theme: "midnight",
     style: "float"
   };
