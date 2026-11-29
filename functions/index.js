@@ -8,7 +8,9 @@ const db = admin.firestore();
 const REGION = "asia-south1";
 const callable = (handler) => functions.region(REGION).https.onCall(handler);
 const fail = (code, message) => { throw new functions.https.HttpsError(code, message); };
-const allowedDurations = new Set(["1h", "2h", "1d", "2d", "1w", "2w", "3w", "1m", "2m", "3m", "4m", "1y", "2y"]);
+const allowedDurations = new Set(["1h", "2h", "1d", "2d", "15d", "1w", "2w", "3w", "1m", "2m", "3m", "4m", "1y", "2y"]);
+const allowedGameIds = new Set(["country-flags-battle", "country-flags-battle-v2"]);
+const allowedCountryIds = new Set(["US", "CA", "NO", "CH", "DK", "GB", "SE", "DE", "NL", "IE", "LU", "AT", "BE", "FI", "IS", "FR", "IT", "ES", "PT", "CZ", "SI", "EE", "LT", "LV", "SK", "PL", "GR", "HU", "HR", "CY"]);
 
 function requireUser(context) {
   if (!context.auth) fail("unauthenticated", "Sign in to continue.");
@@ -230,9 +232,152 @@ exports.checkGameAccess = callable(async (data, context) => {
   if (!userSnapshot.exists) return { allowed: false };
   const subscription = userSnapshot.get(`subscriptions.${gameId}`);
   const expiry = subscription && subscription.expiry;
-  const allowed = Boolean(expiry && expiry.toMillis() > Date.now());
+  let expiryMillis = expiry && expiry.toMillis ? expiry.toMillis() : 0;
+
+  if (!expiryMillis) {
+    const paymentSnapshots = await db.collection("payments")
+      .where("userId", "==", uid)
+      .where("gameId", "==", gameId)
+      .where("paymentStatus", "==", "Approved")
+      .get();
+    const purchases = paymentSnapshots.docs
+      .map((snapshot) => snapshot.data())
+      .sort((a, b) => {
+        const aTime = (a.verifiedAt && a.verifiedAt.toMillis ? a.verifiedAt.toMillis() : 0)
+          || (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+        const bTime = (b.verifiedAt && b.verifiedAt.toMillis ? b.verifiedAt.toMillis() : 0)
+          || (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0);
+        return aTime - bTime;
+      });
+    purchases.forEach((payment) => {
+      const startTime = (payment.verifiedAt && payment.verifiedAt.toMillis ? payment.verifiedAt.toMillis() : 0)
+        || (payment.createdAt && payment.createdAt.toMillis ? payment.createdAt.toMillis() : 0);
+      if (startTime && allowedDurations.has(String(payment.duration || ""))) {
+        expiryMillis = calculateExpiry(Math.max(expiryMillis, startTime), payment.duration);
+      }
+    });
+  }
+
+  const allowed = expiryMillis > Date.now();
   return {
     allowed,
-    subscriptionExpiry: allowed ? expiry.toDate().toISOString() : null
+    subscriptionExpiry: allowed ? admin.firestore.Timestamp.fromMillis(expiryMillis).toDate().toISOString() : null
   };
+});
+
+exports.getGameLeaderboard = callable(async (data, context) => {
+  requireUser(context);
+  const gameId = String(data.gameId || "").trim();
+  if (!allowedGameIds.has(gameId)) fail("invalid-argument", "Provide a valid game ID.");
+  const snapshot = await db.collection("game_leaderboards").doc(gameId).get();
+  const leaderboard = snapshot.exists ? snapshot.data() : {};
+  return {
+    wins: leaderboard.wins || {},
+    totalRounds: Number(leaderboard.totalRounds || 0),
+    currentWinnerId: leaderboard.currentWinnerId || null
+  };
+});
+
+exports.recordGameRound = callable(async (data, context) => {
+  const uid = requireUser(context);
+  const gameId = String(data.gameId || "").trim();
+  const roundId = String(data.roundId || "").trim();
+  const participantIds = Array.isArray(data.participantIds) ? data.participantIds : [];
+  const droppedIds = Array.isArray(data.droppedIds) ? data.droppedIds : [];
+  const winnerId = String(data.winnerId || "").trim();
+  const durationMs = Number(data.durationMs);
+
+  if (!allowedGameIds.has(gameId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
+    fail("invalid-argument", "Provide a valid game and round ID.");
+  }
+  if (!Number.isInteger(durationMs) || durationMs < 4000 || durationMs > 90000) {
+    fail("failed-precondition", "The completed round duration is invalid.");
+  }
+  if (participantIds.length < 2 || participantIds.length > allowedCountryIds.size
+    || new Set(participantIds).size !== participantIds.length
+    || participantIds.some((id) => !allowedCountryIds.has(id))
+    || !participantIds.includes(winnerId)
+    || droppedIds.length !== participantIds.length - 1
+    || new Set(droppedIds).size !== droppedIds.length
+    || droppedIds.some((id) => !participantIds.includes(id) || id === winnerId)) {
+    fail("invalid-argument", "Round participants, winner, or dropped flags are invalid.");
+  }
+
+  const profileRef = db.collection("users").doc(uid);
+  const profileSnapshot = await profileRef.get();
+  if (!profileSnapshot.exists) fail("failed-precondition", "The user profile does not exist.");
+  const subscription = profileSnapshot.get(`subscriptions.${gameId}`);
+  let subscriptionExpiry = subscription && subscription.expiry && subscription.expiry.toMillis
+    ? subscription.expiry.toMillis()
+    : 0;
+  if (subscriptionExpiry <= Date.now()) {
+    const purchases = await db.collection("payments")
+      .where("userId", "==", uid)
+      .where("gameId", "==", gameId)
+      .where("paymentStatus", "==", "Approved")
+      .get();
+    const orderedPurchases = purchases.docs.map((snapshot) => snapshot.data()).sort((a, b) => {
+      const aTime = (a.verifiedAt && a.verifiedAt.toMillis ? a.verifiedAt.toMillis() : 0)
+        || (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+      const bTime = (b.verifiedAt && b.verifiedAt.toMillis ? b.verifiedAt.toMillis() : 0)
+        || (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0);
+      return aTime - bTime;
+    });
+    orderedPurchases.forEach((payment) => {
+      const start = (payment.verifiedAt && payment.verifiedAt.toMillis ? payment.verifiedAt.toMillis() : 0)
+        || (payment.createdAt && payment.createdAt.toMillis ? payment.createdAt.toMillis() : 0);
+      if (start && allowedDurations.has(String(payment.duration || ""))) {
+        subscriptionExpiry = calculateExpiry(Math.max(subscriptionExpiry, start), payment.duration);
+      }
+    });
+  }
+  if (subscriptionExpiry <= Date.now()) fail("permission-denied", "An active subscription is required to record game rounds.");
+
+  const roundRef = db.collection("game_rounds").doc(`${uid}_${roundId}`);
+  const leaderboardRef = db.collection("game_leaderboards").doc(gameId);
+  const sessionRef = db.collection("game_round_sessions").doc(uid);
+  return db.runTransaction(async (transaction) => {
+    const [existingRound, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
+      transaction.get(roundRef),
+      transaction.get(leaderboardRef),
+      transaction.get(sessionRef)
+    ]);
+    const leaderboard = leaderboardSnapshot.exists ? leaderboardSnapshot.data() : {};
+    if (existingRound.exists) {
+      return {
+        wins: leaderboard.wins || {},
+        totalRounds: Number(leaderboard.totalRounds || 0),
+        currentWinnerId: leaderboard.currentWinnerId || null,
+        duplicate: true
+      };
+    }
+    const previousRoundAt = sessionSnapshot.exists && sessionSnapshot.get("lastRoundAt")
+      ? sessionSnapshot.get("lastRoundAt").toMillis()
+      : 0;
+    if (previousRoundAt && Date.now() - previousRoundAt < 4000) {
+      fail("resource-exhausted", "Please wait before recording another game round.");
+    }
+
+    const wins = { ...(leaderboard.wins || {}) };
+    wins[winnerId] = Number(wins[winnerId] || 0) + 1;
+    const totalRounds = Number(leaderboard.totalRounds || 0) + 1;
+    transaction.set(roundRef, {
+      userId: uid,
+      gameId,
+      roundId,
+      participantIds,
+      droppedIds,
+      winnerId,
+      durationMs,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    transaction.set(leaderboardRef, {
+      wins,
+      totalRounds,
+      currentWinnerId: winnerId,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    transaction.set(sessionRef, { lastRoundAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { wins, totalRounds, currentWinnerId: winnerId, duplicate: false };
+  });
 });

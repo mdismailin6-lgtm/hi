@@ -13,7 +13,7 @@ The application uses exactly these four top-level collections:
 
 ## Storefront categories
 
-The storefront exposes only `Live Stream` and `Application Sales`. Their existing internal category IDs are `country-flags-battle` and `country-flags-battle-v2`; active plans are shown only on the matching category page. Unassigned and legacy-category plans are not displayed, and no existing Firestore documents are migrated automatically. WhatsApp support is available at 01872974029.
+The storefront exposes a `Live Stream` category with a `Country Flag Live Stream` package, plus `Application Sales`. Their internal IDs remain `country-flags-battle` and `country-flags-battle-v2`; subscription plans are browsed separately from the homepage `Plans` shortcut. Unassigned and legacy-category plans are not displayed, and no existing Firestore documents are migrated automatically. Support is available on Telegram at `@Gifts_Lys` and by email at `jhonsmithx90@gmail.com`.
 
 ## Local development
 
@@ -31,7 +31,7 @@ The storefront exposes only `Live Stream` and `Application Sales`. Their existin
 
 6. Run `npm run dev`. Build production files with `npm run build`.
 7. Create an administrator account, then set its `admin: true` custom claim using a trusted server-side Firebase Admin SDK process. Never put service-account keys in this repository or browser code. The admin claim is checked by callable functions and Firestore Rules.
-8. Open the Admin page and create active plans and payment methods. Plan durations must use the supported codes: `1h`, `2h`, `1d`, `2d`, `1w`–`3w`, `1m`–`4m`, or `1y`–`2y`. Here `m` means a calendar month, not minutes. Expiry uses the approved payment timestamp; month/year dates are clamped to the last valid day when needed (for example, one month after January 31 expires on the last day of February).
+8. Open the Admin page and create active plans and payment methods. Plan durations must use the supported codes: `1h`, `2h`, `1d`, `2d`, `15d`, `1w`–`3w`, `1m`–`4m`, or `1y`–`2y`. Here `m` means a calendar month, not minutes. Expiry uses the approved payment timestamp; month/year dates are clamped to the last valid day when needed (for example, one month after January 31 expires on the last day of February).
 
 Update any existing plan documents that still use the old text durations (such as `1 Day`) to one of these codes before accepting payment requests for them. Unsupported durations are hidden from customers and rejected by the payment backend and Firestore Rules.
 
@@ -51,8 +51,10 @@ Purchases can be made from the user's balance when it covers the full plan price
 
 ## Storefront behavior
 
-Stream and Application Sales have independent plan listings, filtered by their existing category IDs. Orders open the account's payment history. Support and More are storefront pages; WhatsApp support is available at 01872974029. No additional Firestore collections are used.
+Stream and Application Sales have independent plan listings, filtered by their existing category IDs. Orders open the account's payment history. Support and More are storefront pages; support is available on Telegram at `@Gifts_Lys` and by email at `jhonsmithx90@gmail.com`. No additional Firestore collections are used.
+
+The storefront also keeps the four top-level collections synchronized in the browser with Firestore realtime listeners: profile and payment changes update the account view immediately, while active plan and payment-method changes update public catalog pages immediately. Administrators receive realtime updates for the user and payment queues as well. Firestore Rules still control which documents each signed-in user or administrator can read.
 
 ## Company and policy pages
 
-The site includes separate responsive pages for Privacy Policy, Terms & Conditions, About Us, Contact Us, and FAQ. These pages are included as Vite build entries and linked from the storefront footer. Contact support through WhatsApp at 01872974029.
+The site includes separate responsive pages for Privacy Policy, Terms & Conditions, About Us, Contact Us, and FAQ. These pages are included as Vite build entries and linked from the storefront footer. Contact support on Telegram at `@Gifts_Lys` or by email at `jhonsmithx90@gmail.com`.

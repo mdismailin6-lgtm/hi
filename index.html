@@ -19,7 +19,12 @@
     </script>
   </head>
   <body>
-    <div id="app"><main class="boot-screen">Allvs লোড হচ্ছে…</main></div>
+    <div id="app">
+      <div class="app-loading" role="status" aria-live="polite">
+        <span class="app-loading-spinner" aria-hidden="true"></span>
+        <span>Allvs লোড হচ্ছে...</span>
+      </div>
+    </div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

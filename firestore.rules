@@ -15,7 +15,7 @@ service cloud.firestore {
 
     function supportedDuration(duration) {
       return duration in [
-        '1h', '2h', '1d', '2d', '1w', '2w', '3w',
+        '1h', '2h', '1d', '2d', '15d', '1w', '2w', '3w',
         '1m', '2m', '3m', '4m', '1y', '2y'
       ];
     }
@@ -43,7 +43,7 @@ service cloud.firestore {
       return isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'balance', 'lastBalancePurchaseId', 'subscriptions',
-          'subscriptionStatus', 'activeSubscriptionPlan'
+          'subscriptionStatus', 'subscriptionExpiry', 'activeSubscriptionPlan'
         ])
         && resource.data.balance is int
         && plan.price is int
@@ -64,13 +64,15 @@ service cloud.firestore {
         && (!plan.keys().hasAny(['gameId']) || plan.gameId == gameId)
         && request.resource.data.lastBalancePurchaseId == paymentId
         && request.resource.data.subscriptions.diff(resource.data.subscriptions).affectedKeys().hasOnly([gameId])
-        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'startedAt', 'purchaseId'])
+        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'expiry', 'startedAt', 'purchaseId'])
         && subscription.planId == payment.selectedPlanId
         && subscription.planName == plan.planName
         && subscription.duration == plan.duration
+        && subscription.expiry is timestamp
         && subscription.startedAt == request.time
         && subscription.purchaseId == paymentId
         && request.resource.data.subscriptionStatus == 'Active'
+        && request.resource.data.subscriptionExpiry is timestamp
         && request.resource.data.activeSubscriptionPlan == plan.planName;
     }
 
@@ -114,12 +116,14 @@ service cloud.firestore {
         && userAfter.lastBalancePurchaseId == paymentId
         && userAfter.subscriptionStatus == 'Active'
         && userAfter.activeSubscriptionPlan == plan.planName
-        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'startedAt', 'purchaseId'])
+        && subscription.keys().hasOnly(['planId', 'planName', 'duration', 'expiry', 'startedAt', 'purchaseId'])
         && subscription.planId == request.resource.data.selectedPlanId
         && subscription.planName == plan.planName
         && subscription.duration == plan.duration
+        && subscription.expiry is timestamp
         && subscription.startedAt == request.time
         && subscription.purchaseId == paymentId
+        && userAfter.subscriptionExpiry is timestamp
         && userAfter.subscriptions.diff(user.subscriptions).affectedKeys().hasOnly([gameId]);
     }
 

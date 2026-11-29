@@ -1,3 +1,5 @@
+import { countries } from "./countries.js";
+
 const DB_NAME = "allvs-local-game-data";
 const STORE = "records";
 const VERSION = 1;
@@ -37,19 +39,36 @@ async function write(key, value) {
 
 export async function getGameSettings(gameId) {
   const saved = await read(`settings:${gameId}`, null);
-  return saved || {
-    countryIds: gameId === "color-battle"
-      ? ["red", "blue", "green", "yellow", "purple", "orange"]
-      : ["BD", "BR", "JP", "RO", "AR", "FR"],
+  const defaultCountryIds = gameId === "color-battle"
+    ? ["red", "blue", "green", "yellow", "purple", "orange"]
+    : countries.map((country) => country.id);
+  const defaults = {
+    countryIds: defaultCountryIds,
     rounds: 0,
     roundLimit: 0,
     durationMinutes: 0,
     speed: 1,
+    baseSpeedMultiplier: 1.5,
+    speedBoost: 1,
+    ballSizeBoost: 0.2,
+    exitGapDegrees: 46,
+    roundDelaySeconds: 4,
     automatic: true,
     sound: false,
     announceWinner: true,
     theme: "midnight",
     style: "float"
+  };
+  if (!saved) return defaults;
+
+  const allowedCountryIds = new Set(defaultCountryIds);
+  const savedCountryIds = Array.isArray(saved.countryIds)
+    ? [...new Set(saved.countryIds.filter((countryId) => allowedCountryIds.has(countryId)))]
+    : defaultCountryIds;
+  return {
+    ...defaults,
+    ...saved,
+    countryIds: savedCountryIds.length >= 2 ? savedCountryIds : defaultCountryIds
   };
 }
 
@@ -58,9 +77,27 @@ export async function saveGameSettings(gameId, settings) {
 }
 
 export async function getGameStats(gameId) {
-  return read(`stats:${gameId}`, { completedRounds: 0, wins: {}, history: [] });
+  return read(`stats:${gameId}`, { completedRounds: 0, wins: {}, history: [], drops: [] });
 }
 
 export async function saveGameStats(gameId, stats) {
   await write(`stats:${gameId}`, stats);
+}
+
+export async function getPendingGameRounds(userId, gameId) {
+  const pending = await read(`pending-rounds:${userId}`, []);
+  return pending.filter((round) => round.gameId === gameId);
+}
+
+export async function enqueueGameRound(userId, round) {
+  const key = `pending-rounds:${userId}`;
+  const pending = await read(key, []);
+  if (pending.some((item) => item.roundId === round.roundId && item.gameId === round.gameId)) return;
+  await write(key, [...pending, round]);
+}
+
+export async function removePendingGameRound(userId, gameId, roundId) {
+  const key = `pending-rounds:${userId}`;
+  const pending = await read(key, []);
+  await write(key, pending.filter((round) => round.gameId !== gameId || round.roundId !== roundId));
 }
